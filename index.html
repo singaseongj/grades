@@ -23,10 +23,10 @@
 
       <!-- 업로드 / 다운로드 -->
       <div class="io-section">
-        <a href="#" class="button-like" id="btnTemplate" role="button">양식 다운로드</a>
         <label for="xlsxInput" class="button-like" id="btnUpload">업로드 (.xlsx)</label>
         <input type="file" id="xlsxInput" accept=".xlsx,.xls" onchange="uploadXLSX(event)" />
         <button id="btnDownload" onclick="downloadXLSX()" disabled>다운로드 (.xlsx)</button>
+        <a href="#" id="btnTemplate" class="template-link">양식 다운로드</a>
       </div>
       <div class="hint">먼저 .xlsx 파일을 업로드하세요. (다운로드 버튼은 데이터가 로드되면 활성화됩니다)</div>
 
