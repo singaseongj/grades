@@ -11,7 +11,13 @@
 </head>
 <body>
   <div class="container">
-    <h1>📊 학생별 성적 추이 분석 시스템</h1>
+    <header class="page-header">
+      <a class="home-button" href="https://singaseongj.github.io/" target="_blank" rel="noopener" aria-label="홈으로 이동">
+        <span aria-hidden="true">🏠</span>
+        <span class="visually-hidden">홈으로 이동</span>
+      </a>
+      <h1>📊 학생별 성적 추이 분석 시스템</h1>
+    </header>
 
     <div class="search-section">
       <div class="search-box">
@@ -27,7 +33,7 @@
         <input type="file" id="xlsxInput" accept=".xlsx,.xls" onchange="uploadXLSX(event)" />
         <a href="#" id="btnTemplate" class="template-link">양식 다운로드</a>
         <a href="data/grade_cal.html" class="template-link" target="_blank" rel="noopener">등급계산기</a>
-        <a href="data/all_students.html" class="template-link" target="_blank" rel="noopener">전체학생 분석</a>
+        <a href="data/all_students.html" class="template-link">전체학생 분석</a>
       </div>
       <div class="hint">먼저 .xlsx 파일을 업로드하세요. (초기화 버튼으로 언제든 데이터를 삭제할 수 있습니다)</div>
       <div class="hint privacy-note">업로드된 엑셀은 브라우저 메모리에서만 처리되며 다른 사용자의 데이터와 공유되지 않습니다. 초기화 버튼을 클릭하면 즉시 삭제됩니다.</div>
@@ -91,6 +97,7 @@
   <script>
     const SUBJECTS = ['공통국어','공통수학','공통영어','한국사','통합사회','통합과학'];
     const GRADE_CONFIG = [10, 24, 32, 24, 10];
+    const STORAGE_KEY = 'grades:studentDataset';
     const EXAM_STEPS = [
       { key: 'semester1', label: '1회' },
       { key: 'semester2', label: '2회' },
@@ -146,6 +153,7 @@
       gradeRankings = createEmptyRankings();
       examTotalRankings = createEmptyExamRankings();
       dataLoaded = false;
+      clearStoredDataset();
       disableUIAfterReset();
       alert('모든 데이터가 초기화되었습니다.');
     }
@@ -378,6 +386,7 @@
 
           studentData = newData;
           dataLoaded = true;
+          persistStudentDataset(studentData);
           recalculateGradeRankings();
           enableUIAfterLoad();
           alert('엑셀 데이터가 성공적으로 업로드되었습니다.');
@@ -408,9 +417,48 @@
       document.getElementById('studentName').placeholder = '이름을 입력하세요';
     }
 
+    function loadStoredDataset() {
+      if (typeof localStorage === 'undefined') return null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : null;
+      } catch (err) {
+        console.error('저장된 학생 데이터를 불러오는 중 문제가 발생했습니다.', err);
+        return null;
+      }
+    }
+
+    function persistStudentDataset(dataset) {
+      if (typeof localStorage === 'undefined') return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataset));
+      } catch (err) {
+        console.error('학생 데이터를 저장하는 중 문제가 발생했습니다.', err);
+      }
+    }
+
+    function clearStoredDataset() {
+      if (typeof localStorage === 'undefined') return;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.error('저장된 학생 데이터를 삭제하는 중 문제가 발생했습니다.', err);
+      }
+    }
+
     function toNum(v) {
       const n = Number(v);
       return isNaN(n) ? '' : n;
+    }
+
+    const storedDataset = loadStoredDataset();
+    if (storedDataset && Object.keys(storedDataset).length > 0) {
+      studentData = storedDataset;
+      dataLoaded = true;
+      recalculateGradeRankings();
+      enableUIAfterLoad();
     }
 
     function searchStudent() {
