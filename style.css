@@ -100,9 +100,16 @@ tr:nth-child(even) { background-color: #f2f2f2; }
   cursor: pointer;
 }
 
+#btnClear {
+  background-color: #d32f2f;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .io-section .template-link:hover {
     color: #0c47a1;
+  }
+  #btnClear:hover {
+    background-color: #b71c1c;
   }
 }
 
