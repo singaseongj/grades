@@ -9,8 +9,7 @@ input[type="text"] { padding: 10px; border: 2px solid #ddd; border-radius: 5px; 
 .search-box button,
 .add-semester-section button,
 .io-section button,
-.io-section label.button-like,
-.io-section a.button-like {
+.io-section label.button-like {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 12px 20px; background-color: #4CAF50; color: #fff; border: none;
   border-radius: 10px; font-size: 16px; line-height: 1; cursor: pointer;
@@ -20,7 +19,6 @@ input[type="text"] { padding: 10px; border: 2px solid #ddd; border-radius: 5px; 
   -webkit-appearance: none; outline: none; touch-action: manipulation;
   -webkit-tap-highlight-color: rgba(0,0,0,0);
 }
-.io-section a.button-like { text-decoration: none; }
 .io-section label.button-like { cursor: pointer; }
 input[type="file"]#xlsxInput { display: none; }
 
@@ -41,8 +39,7 @@ input[type="file"]#xlsxInput { display: none; }
   .search-box button:hover,
   .add-semester-section button:hover,
 .io-section button:hover,
-.io-section label.button-like:hover,
-.io-section a.button-like:hover {
+.io-section label.button-like:hover {
     background-color: #45a049; box-shadow: 0 2px 6px rgba(0,0,0,0.16);
   }
 }
@@ -95,6 +92,19 @@ tr:nth-child(even) { background-color: #f2f2f2; }
 
 /* 업로드/다운로드 섹션 */
 .io-section { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+
+.io-section .template-link {
+  font-size: 16px;
+  color: #1a73e8;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .io-section .template-link:hover {
+    color: #0c47a1;
+  }
+}
 
 /* 모바일 레이아웃 보완 */
 @media (max-width: 640px) {
