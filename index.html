@@ -18,7 +18,7 @@
         <label for="studentName">학생 이름:</label>
         <input type="text" id="studentName" placeholder="엑셀 업로드 후 사용 가능" disabled />
         <button id="btnSearch" onclick="searchStudent()" disabled>검색</button>
-        <button id="btnClear" onclick="clearSearch()" disabled>초기화</button>
+        <button id="btnClear" onclick="resetApp()" disabled>초기화</button>
       </div>
 
       <!-- 업로드 / 다운로드 -->
@@ -28,6 +28,7 @@
         <button id="btnDownload" onclick="downloadXLSX()" disabled>다운로드 (.xlsx)</button>
         <a href="#" id="btnTemplate" class="template-link">양식 다운로드</a>
         <a href="data/grade_cal.html" class="template-link" target="_blank" rel="noopener">등급계산기</a>
+        <a href="data/all_students.html" class="template-link" target="_blank" rel="noopener">전체학생 분석</a>
       </div>
       <div class="hint">먼저 .xlsx 파일을 업로드하세요. (다운로드 버튼은 데이터가 로드되면 활성화됩니다)</div>
 
@@ -39,7 +40,7 @@
             <span id="displayName"></span>
           </div>
           <div class="info-item">
-            <span class="info-label">번호:</span>
+            <span class="info-label">학번:</span>
             <span id="displayNumber"></span>
           </div>
         </div>
@@ -107,8 +108,91 @@
 
   <script>
     const SUBJECTS = ['공통국어','공통수학','공통영어','한국사','통합사회','통합과학'];
+    const STORAGE_KEY = 'grades:studentDataset';
 
     document.getElementById('btnTemplate').addEventListener('click', downloadTemplate);
+
+    function persistStudentData() {
+      if (typeof localStorage === 'undefined') return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(studentData));
+      } catch (err) {
+        console.warn('학생 데이터를 저장하는 중 문제가 발생했습니다.', err);
+      }
+    }
+
+    function clearPersistedStudentData() {
+      if (typeof localStorage === 'undefined') return;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.warn('저장된 학생 데이터를 초기화하는 중 문제가 발생했습니다.', err);
+      }
+    }
+
+    function extractStudentId(row) {
+      const candidates = ['학번', '번호'];
+      for (const key of candidates) {
+        if (Object.prototype.hasOwnProperty.call(row, key)) {
+          const value = String(row[key] ?? '').trim();
+          if (value) return value;
+        }
+      }
+      return '';
+    }
+
+    function disableUIAfterReset() {
+      const searchInput = document.getElementById('studentName');
+      searchInput.value = '';
+      searchInput.disabled = true;
+      searchInput.placeholder = '엑셀 업로드 후 사용 가능';
+
+      document.getElementById('btnSearch').disabled = true;
+      document.getElementById('btnClear').disabled = true;
+      document.getElementById('btnDownload').disabled = true;
+
+      const addIds = ['addStudentName','addKorean','addMath','addEnglish','addHistory','addSocial','addScience'];
+      addIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.value = '';
+        el.disabled = true;
+        if (id === 'addStudentName') {
+          el.placeholder = '엑셀 업로드 후 사용 가능';
+        }
+      });
+      document.getElementById('btnAdd').disabled = true;
+
+      const info = document.getElementById('studentInfo');
+      info.classList.remove('active');
+      document.getElementById('displayName').textContent = '';
+      document.getElementById('displayNumber').textContent = '';
+
+      const chartsSection = document.getElementById('chartsSection');
+      chartsSection.style.display = 'none';
+      const dataTable = document.getElementById('dataTable');
+      dataTable.style.display = 'none';
+      document.getElementById('scoresBody').innerHTML = '';
+
+      const errorMsg = document.getElementById('errorMessage');
+      errorMsg.textContent = '';
+      errorMsg.style.display = 'none';
+
+      const fileInput = document.getElementById('xlsxInput');
+      fileInput.value = '';
+    }
+
+    function resetApp() {
+      Object.values(charts || {}).forEach(chart => {
+        if (chart && typeof chart.destroy === 'function') chart.destroy();
+      });
+      charts = {};
+      studentData = {};
+      dataLoaded = false;
+      disableUIAfterReset();
+      clearPersistedStudentData();
+      alert('모든 데이터가 초기화되었습니다.');
+    }
 
     // 시작은 빈 데이터 / 미로드 상태
     let studentData = {};
@@ -119,7 +203,7 @@
     function downloadTemplate(evt) {
       if (evt) evt.preventDefault();
 
-      const headers = ['이름','번호'];
+      const headers = ['이름','학번'];
       ['S1','S2','S3'].forEach(term => {
         SUBJECTS.forEach(subject => headers.push(`${term}_${subject}`));
       });
@@ -152,7 +236,7 @@
       for (const [name, info] of Object.entries(studentData)) {
         const r = {
           '이름': name,
-          '번호': info.number ?? '',
+          '학번': info.number ?? '',
           'S1_공통국어': info.semester1?.[0] ?? '',
           'S1_공통수학': info.semester1?.[1] ?? '',
           'S1_공통영어': info.semester1?.[2] ?? '',
@@ -198,7 +282,7 @@
           rows.forEach(row => {
             const name = String(row['이름'] ?? '').trim();
             if (!name) return;
-            const number = Number(row['번호'] ?? 0) || 0;
+            const number = extractStudentId(row);
 
             const s1 = [
               toNum(row['S1_공통국어']), toNum(row['S1_공통수학']), toNum(row['S1_공통영어']),
@@ -215,7 +299,7 @@
 
             const valid = arr => arr.some(v => v !== '' && !isNaN(v));
             newData[name] = {
-              number,
+              number: number || '',
               semester1: valid(s1) ? s1.map(n => (isNaN(n)?0:n)) : Array(SUBJECTS.length).fill(0),
               semester2: valid(s2) ? s2.map(n => (isNaN(n)?0:n)) : Array(SUBJECTS.length).fill(0),
               semester3: valid(s3) ? s3.map(n => (isNaN(n)?0:n)) : []
@@ -231,6 +315,7 @@
           studentData = newData;
           dataLoaded = true;
           enableUIAfterLoad();
+          persistStudentData();
           alert('엑셀 데이터가 성공적으로 업로드되었습니다.');
 
           // 현재 표시 중인 학생이 있으면 새 데이터 기준으로 갱신
@@ -377,14 +462,6 @@
       }
     }
 
-    function clearSearch() {
-      document.getElementById('studentName').value = '';
-      document.getElementById('errorMessage').style.display = 'none';
-      document.getElementById('studentInfo').classList.remove('active');
-      document.getElementById('chartsSection').style.display = 'none';
-      document.getElementById('dataTable').style.display = 'none';
-    }
-
     function addThirdSemester() {
       if (!dataLoaded) { alert('먼저 데이터를 업로드하세요.'); return; }
 
@@ -403,6 +480,7 @@
       if (scores.some(s => isNaN(s))) { alert('모든 과목의 점수를 입력해주세요.'); return; }
 
       studentData[name].semester3 = scores;
+      persistStudentData();
       alert(`${name} 학생의 3회 고사 성적이 추가되었습니다.`);
 
       document.getElementById('addStudentName').value = '';
